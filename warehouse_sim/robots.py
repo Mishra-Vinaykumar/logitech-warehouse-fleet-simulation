@@ -1,13 +1,35 @@
-from abc import ABC, abstractmethod
+"""Fleet types and the state shared by all robots."""
 
+from abc import ABC, abstractmethod
+from enum import StrEnum
+
+from .orders import LoadSize
 from .warehouse import CellType, GridLocation, Warehouse
 
 
+class Layer(StrEnum):
+    GROUND = "ground"
+    AIR = "air"
+
+
+class RobotState(StrEnum):
+    IDLE = "idle"
+    TO_PICKUP = "to_pickup"
+    TO_DROPOFF = "to_dropoff"
+    TO_CHARGE = "to_charge"
+    CHARGING = "charging"
+    SCANNING = "scanning"
+    FAULTED = "faulted"
+
+
 class Robot(ABC):
+    max_battery = 100
+
     def __init__(self, robot_id: str, position: GridLocation, battery: int) -> None:
         self._robot_id = robot_id
         self._position = position
         self._battery = battery
+        self._state = RobotState.IDLE
 
     @property
     def robot_id(self) -> str:
@@ -21,12 +43,35 @@ class Robot(ABC):
     def battery(self) -> int:
         return self._battery
 
+    @property
+    def state(self) -> RobotState:
+        return self._state
+
+    @property
+    @abstractmethod
+    def type_name(self) -> str:
+        """Scenario identifier for this robot type."""
+
+    @property
+    @abstractmethod
+    def layer(self) -> Layer:
+        """Layer in which this robot reserves movement cells."""
+
+    @property
+    @abstractmethod
+    def move_cost(self) -> int:
+        """Battery percentage points spent per move."""
+
     @abstractmethod
     def can_enter(self, cell_type: CellType) -> bool:
         """Return whether this robot can occupy the given cell type."""
 
+    @abstractmethod
+    def can_carry(self, size: LoadSize) -> bool:
+        """Return whether the robot can transport this size of order."""
+
     def available_moves(self, warehouse: Warehouse) -> list[GridLocation]:
-        if self.battery == 0:
+        if self.battery < self.move_cost:
             return []
         return self.enterable_neighbours(warehouse, self.position)
 
@@ -36,20 +81,30 @@ class Robot(ABC):
         moves = []
         for row_offset, column_offset in ((-1, 0), (0, 1), (1, 0), (0, -1)):
             target = GridLocation(
-                position.row + row_offset,
-                position.column + column_offset,
+                position.row + row_offset, position.column + column_offset
             )
-            try:
-                cell_type = warehouse.cell_at(target)
-            except IndexError:
-                continue
-
-            if self.can_enter(cell_type):
+            if warehouse.contains(target) and self.can_enter(warehouse.cell_at(target)):
                 moves.append(target)
-
         return moves
 
+    def __repr__(self) -> str:
+        return (
+            f"{type(self).__name__}(id={self.robot_id!r}, position={self.position!r}, "
+            f"battery={self.battery}, state={self.state.value!r})"
+        )
 
-class PickerRobot(Robot):
+
+class GroundRobot(Robot, ABC):
+    layer = Layer.GROUND
+    passable_cells = frozenset({CellType.FLOOR, CellType.CHARGING_DOCK, CellType.NARROW_AISLE})
+
     def can_enter(self, cell_type: CellType) -> bool:
-        return cell_type in {CellType.FLOOR, CellType.CHARGING_DOCK, CellType.NARROW_AISLE}
+        return cell_type in self.passable_cells
+
+
+class PickerRobot(GroundRobot):
+    type_name = "picker"
+    move_cost = 1
+
+    def can_carry(self, size: LoadSize) -> bool:
+        return size is LoadSize.SMALL

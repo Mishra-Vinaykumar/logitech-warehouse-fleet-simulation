@@ -87,6 +87,53 @@ class Robot(ABC):
                 moves.append(target)
         return moves
 
+    def start_pickup(self) -> None:
+        self._transition(RobotState.TO_PICKUP, RobotState.IDLE)
+
+    def start_delivery(self) -> None:
+        self._transition(RobotState.TO_DROPOFF, RobotState.TO_PICKUP)
+
+    def start_scan(self) -> None:
+        self._transition(RobotState.SCANNING, RobotState.IDLE)
+
+    def seek_charge(self) -> None:
+        self._transition(
+            RobotState.TO_CHARGE, RobotState.IDLE, RobotState.TO_PICKUP,
+            RobotState.TO_DROPOFF, RobotState.SCANNING,
+        )
+
+    def start_charging(self) -> None:
+        self._transition(RobotState.CHARGING, RobotState.TO_CHARGE)
+
+    def finish_activity(self) -> None:
+        self._transition(
+            RobotState.IDLE, RobotState.TO_DROPOFF, RobotState.SCANNING,
+            RobotState.CHARGING, RobotState.FAULTED,
+        )
+
+    def stop_for_fault(self) -> None:
+        if self.state is RobotState.FAULTED:
+            raise ValueError(f"{self.robot_id} is already faulted.")
+        self._state = RobotState.FAULTED
+
+    def charge(self, amount: int) -> None:
+        if self.state is not RobotState.CHARGING or amount <= 0:
+            raise ValueError("Charging requires a charging robot and a positive amount.")
+        self._battery = min(self.max_battery, self.battery + amount)
+
+    def execute_move(self, warehouse: Warehouse, target: GridLocation) -> None:
+        if self.state in {RobotState.FAULTED, RobotState.CHARGING}:
+            raise ValueError(f"{self.robot_id} cannot move while {self.state.value}.")
+        if target not in self.available_moves(warehouse):
+            raise ValueError(f"{self.robot_id} cannot move to {target}.")
+        self._position = target
+        self._battery -= self.move_cost
+
+    def _transition(self, state: RobotState, *allowed: RobotState) -> None:
+        if self.state not in allowed:
+            raise ValueError(f"Cannot change {self.robot_id} from {self.state.value} to {state.value}.")
+        self._state = state
+
     def __repr__(self) -> str:
         return (
             f"{type(self).__name__}(id={self.robot_id!r}, position={self.position!r}, "

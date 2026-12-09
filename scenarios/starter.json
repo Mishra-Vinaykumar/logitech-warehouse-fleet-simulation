@@ -1,0 +1,13 @@
+{
+  "grid": [
+    ["floor", "floor", "shelf", "floor"],
+    ["floor", "narrow_aisle", "floor", "blocked"],
+    ["floor", "charging_dock", "floor", "floor"]
+  ],
+  "robots": [
+    {"id": "P1", "type": "picker", "position": [0, 0], "battery": 100}
+  ],
+  "orders": [
+    {"id": "O1", "size": "small", "pickup": [0, 2], "dropoff": [2, 3]}
+  ]
+}

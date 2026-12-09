@@ -101,7 +101,10 @@ class Simulation:
         return (
             self._tick >= self._last_scheduled_fault
             and not (self._queue or self._jobs or self._scans or self._recovery)
-            and all(robot.state is RobotState.IDLE for robot in self._robots)
+            and all(
+                robot.state is RobotState.IDLE and robot.battery >= self._settings.charge_threshold
+                for robot in self._robots
+            )
         )
 
     def _record(self, event: str) -> None:

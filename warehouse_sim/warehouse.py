@@ -63,3 +63,6 @@ class Warehouse:
             for column, value in enumerate(cells)
             if cell_type is None or value is cell_type
         )
+
+    def __repr__(self) -> str:
+        return f"Warehouse(height={self.height}, width={self.width})"

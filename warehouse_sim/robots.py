@@ -108,3 +108,24 @@ class PickerRobot(GroundRobot):
 
     def can_carry(self, size: LoadSize) -> bool:
         return size is LoadSize.SMALL
+
+
+class ForkliftRobot(GroundRobot):
+    type_name = "forklift"
+    move_cost = 3
+    passable_cells = GroundRobot.passable_cells - {CellType.NARROW_AISLE}
+
+    def can_carry(self, size: LoadSize) -> bool:
+        return size is LoadSize.LARGE
+
+
+class ScannerDrone(Robot):
+    type_name = "drone"
+    layer = Layer.AIR
+    move_cost = 2
+
+    def can_enter(self, cell_type: CellType) -> bool:
+        return True
+
+    def can_carry(self, size: LoadSize) -> bool:
+        return False

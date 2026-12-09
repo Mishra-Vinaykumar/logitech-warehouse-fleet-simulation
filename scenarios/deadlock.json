@@ -1,0 +1,17 @@
+{
+  "grid": [
+    ["blocked", "blocked", "blocked", "blocked", "blocked"],
+    ["shelf", "floor", "floor", "floor", "shelf"],
+    ["blocked", "floor", "floor", "floor", "blocked"],
+    ["blocked", "charging_dock", "floor", "charging_dock", "blocked"]
+  ],
+  "robots": [
+    {"id": "F1", "type": "forklift", "position": [1, 1], "battery": 100},
+    {"id": "P1", "type": "picker", "position": [1, 2], "battery": 100}
+  ],
+  "orders": [
+    {"id": "L1", "size": "large", "pickup": [1, 4], "dropoff": [3, 3]},
+    {"id": "S1", "size": "small", "pickup": [1, 0], "dropoff": [3, 1]}
+  ],
+  "settings": {"max_ticks": 30}
+}

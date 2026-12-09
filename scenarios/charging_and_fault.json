@@ -1,0 +1,17 @@
+{
+  "grid": [
+    ["floor", "shelf", "floor", "floor", "floor", "floor"],
+    ["floor", "floor", "floor", "floor", "floor", "floor"],
+    ["floor", "floor", "floor", "floor", "floor", "floor"],
+    ["charging_dock", "floor", "floor", "floor", "floor", "charging_dock"]
+  ],
+  "robots": [
+    {"id": "P1", "type": "picker", "position": [1, 0], "battery": 22},
+    {"id": "P2", "type": "picker", "position": [2, 5], "battery": 85}
+  ],
+  "orders": [
+    {"id": "S1", "size": "small", "pickup": [0, 1], "dropoff": [1, 5]}
+  ],
+  "settings": {"max_ticks": 40, "charge_threshold": 20, "charge_rate": 30},
+  "faults": [{"tick": 6, "robot_id": "P2"}]
+}

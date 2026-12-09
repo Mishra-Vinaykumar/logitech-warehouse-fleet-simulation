@@ -139,7 +139,11 @@ class MovementCoordinator:
         for robot_id, occupant in blockers.items():
             if robot_id in approved or occupant.robot_id in approved or occupant.state is not RobotState.IDLE:
                 continue
-            target = self._parking_cell(occupant, occupants, reserved, safe_move, avoid=frozenset())
+            avoid = frozenset(
+                position for intent in intents if intent.robot.layer is occupant.layer
+                for position in (*intent.goals, intent.route[1])
+            )
+            target = self._parking_cell(occupant, occupants, reserved, safe_move, avoid=avoid)
             if target is not None:
                 reserved.add((occupant.layer, target))
                 approved[occupant.robot_id] = ApprovedMove(occupant, target)

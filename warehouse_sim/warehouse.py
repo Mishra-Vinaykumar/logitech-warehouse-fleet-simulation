@@ -49,7 +49,17 @@ class Warehouse:
         return len(self._grid[0])
 
     def cell_at(self, location: GridLocation) -> CellType:
-        if not (0 <= location.row < self.height and 0 <= location.column < self.width):
+        if not self.contains(location):
             raise IndexError(f"Location outside the warehouse: {location}")
 
         return self._grid[location.row][location.column]
+    def contains(self, location: GridLocation) -> bool:
+        return 0 <= location.row < self.height and 0 <= location.column < self.width
+
+    def locations(self, cell_type: CellType | None = None) -> tuple[GridLocation, ...]:
+        return tuple(
+            GridLocation(row, column)
+            for row, cells in enumerate(self._grid)
+            for column, value in enumerate(cells)
+            if cell_type is None or value is cell_type
+        )

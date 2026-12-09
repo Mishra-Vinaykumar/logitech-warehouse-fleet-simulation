@@ -114,6 +114,52 @@ class SimulationTests(unittest.TestCase):
         data["robots"][0]["battery"] = 0
         self.assertIn("waiting for a reachable charging dock", self.custom_run(data).log)
 
+    def test_charging_reserve_prevents_a_robot_from_getting_stranded(self):
+        data = {
+            "grid": [["charging_dock", "floor", "floor", "floor", "shelf"]],
+            "robots": [{"id": "P1", "type": "picker", "position": [0, 0], "battery": 4}],
+            "orders": [{"id": "S1", "size": "small", "pickup": [0, 4], "dropoff": [0, 1]}],
+            "settings": {"charge_threshold": 1},
+        }
+        result = self.custom_run(data)
+        self.assertTrue(result.completed)
+        self.assertIn("reserve needed to reach a dock", result.log)
+        self.assertEqual(len(result.deliveries), 1)
+
+    def test_robots_claim_different_available_docks(self):
+        data = {
+            "grid": [
+                ["charging_dock", "floor", "floor", "floor"],
+                ["floor", "floor", "floor", "charging_dock"],
+            ],
+            "robots": [
+                {"id": "A", "type": "picker", "position": [0, 1], "battery": 8},
+                {"id": "B", "type": "picker", "position": [1, 1], "battery": 8},
+            ],
+            "orders": [],
+        }
+        result = self.custom_run(data)
+        self.assertTrue(result.completed)
+        self.assertIn("A reserved charging dock (0, 0)", result.log)
+        self.assertIn("B reserved charging dock (1, 3)", result.log)
+
+    def test_disconnected_shelf_and_forklift_drop_off_remain_unassigned(self):
+        data = {
+            "grid": [["floor", "blocked", "floor", "shelf"]],
+            "robots": [{"id": "P1", "type": "picker", "position": [0, 0], "battery": 100}],
+            "orders": [{"id": "S1", "size": "small", "pickup": [0, 3], "dropoff": [0, 2]}],
+            "settings": {"max_ticks": 2},
+        }
+        unreachable = self.custom_run(data)
+        self.assertFalse(unreachable.completed)
+        self.assertNotIn("assigned to", unreachable.log)
+        data["grid"] = [["floor", "floor", "shelf"], ["floor", "narrow_aisle", "floor"]]
+        data["robots"][0]["type"] = "forklift"
+        data["orders"][0].update(size="large", pickup=[0, 2], dropoff=[1, 1])
+        unsafe = self.custom_run(data)
+        self.assertFalse(unsafe.completed)
+        self.assertNotIn("assigned to", unsafe.log)
+
     def test_seeded_faults_and_simulation_rerun(self):
         data = load_fixture("starter.json")
         data["settings"] = {"max_ticks": 3, "fault_probability": 1, "fault_recovery_ticks": 1}
@@ -205,6 +251,14 @@ class CommandLineTests(unittest.TestCase):
                 )
                 self.assertIn(b"Orders delivered: 3", run.stdout)
             self.assertEqual(logs[0].read_bytes(), logs[1].read_bytes())
+
+    def test_main_success_writes_log_and_returns_zero(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "run.log"
+            args = ["warehouse_sim", str(SCENARIOS / "starter.json"), "--seed", "42", "--log", str(log)]
+            with patch.object(sys, "argv", args), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(main(), 0)
+            self.assertEqual(output.getvalue().encode("utf-8"), log.read_bytes())
 
     def test_main_error_messages_and_exit_codes(self):
         with tempfile.TemporaryDirectory() as directory:

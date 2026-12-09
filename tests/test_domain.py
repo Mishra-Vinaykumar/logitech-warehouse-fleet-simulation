@@ -148,6 +148,28 @@ class ReservationTests(unittest.TestCase):
         self.assertEqual(result.deadlocks_resolved, 0)
         self.assertTrue(any("Deadlock still blocked" in event for event in result.events))
 
+    def test_detour_continues_around_a_persistent_obstacle(self):
+        warehouse = Warehouse([["floor"] * 4, ["floor"] * 4])
+        carrier = PickerRobot("A", GridLocation(1, 3), 100)
+        obstacle = PickerRobot("B", GridLocation(1, 2), 100)
+        carrier.start_pickup()
+        obstacle.stop_for_fault()
+        coordinator = MovementCoordinator(warehouse)
+        goals = frozenset({GridLocation(1, 0)})
+
+        preferred = coordinator.route_for(carrier, goals)
+        self.assertEqual(preferred[1], obstacle.position)
+        choice = coordinator.resolve(
+            (carrier, obstacle), (MoveIntent(carrier, preferred, goals),),
+            lambda robot, target: True,
+        )
+        self.assertEqual(choice.approved[0].target, GridLocation(0, 3))
+        carrier.execute_move(warehouse, choice.approved[0].target)
+        detour = coordinator.route_for(carrier, goals)
+        self.assertEqual(detour[1], GridLocation(0, 2))
+        changed_goal = frozenset({GridLocation(1, 3)})
+        self.assertEqual(coordinator.route_for(carrier, changed_goal)[1], GridLocation(1, 3))
+
     def test_idle_robot_moves_aside_to_clear_a_delivery(self):
         warehouse = Warehouse([["floor"] * 3])
         carrier = PickerRobot("A", GridLocation(0, 0), 100)

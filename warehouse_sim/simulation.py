@@ -36,6 +36,7 @@ class Simulation:
     def __init__(self, scenario: Scenario, seed: int) -> None:
         self._warehouse = scenario.warehouse
         self._settings = scenario.settings
+        self._tie_break = scenario.variant.tie_break
         self._robots = tuple(spec.build() for spec in sorted(
             scenario.robots, key=lambda spec: spec.robot_id
         ))
@@ -127,7 +128,8 @@ class Simulation:
                 self._queue.append(work)
                 continue
 
-            distance, robot = min(candidates, key=lambda item: (item[0], item[1].robot_id))
+            distance = min(distance for distance, _ in candidates)
+            robot = self._tie_break.choose([robot for length, robot in candidates if length == distance])
             robot.start_pickup()
             self._jobs[robot.robot_id] = work
             self._record(f"Order {work.order.order_id} assigned to {robot.robot_id} at distance {distance}.")

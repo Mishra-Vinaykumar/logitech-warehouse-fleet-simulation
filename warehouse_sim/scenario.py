@@ -5,7 +5,10 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 
 from .orders import LoadSize, Order
-from .robots import ForkliftRobot, GroundRobot, PickerRobot, Robot, ScannerDrone
+from .robots import (
+    ForkliftRobot, GroundRobot, PersonalisedRobot, PickerRobot, Robot, ScannerDrone,
+    TieBreak, VariantProfile,
+)
 from .warehouse import CellType, GridLocation, Warehouse
 
 
@@ -20,8 +23,11 @@ class RobotSpec:
     kind: str
     position: GridLocation
     battery: int
+    profile: VariantProfile
 
     def build(self) -> Robot:
+        if self.kind == PersonalisedRobot.type_name:
+            return PersonalisedRobot(self.robot_id, self.position, self.battery, self.profile)
         return ROBOT_TYPES[self.kind](self.robot_id, self.position, self.battery)
 
 
@@ -47,6 +53,7 @@ class Scenario:
     orders: tuple[Order, ...]
     settings: Settings
     faults: tuple[Fault, ...]
+    variant: VariantProfile
 
 
 def _object(value: object, label: str) -> dict:
@@ -88,7 +95,7 @@ def _position(value: object, label: str, warehouse: Warehouse) -> GridLocation:
     return position
 
 
-def _robots(data: list, warehouse: Warehouse) -> tuple[RobotSpec, ...]:
+def _robots(data: list, warehouse: Warehouse, profile: VariantProfile) -> tuple[RobotSpec, ...]:
     robots = []
     used_ids: set[str] = set()
     occupancy = set()
@@ -96,11 +103,11 @@ def _robots(data: list, warehouse: Warehouse) -> tuple[RobotSpec, ...]:
         record = _object(value, f"robots[{index}]")
         robot_id = _identifier(record.get("id"), "robot ID", used_ids)
         kind = record.get("type")
-        if not isinstance(kind, str) or kind not in ROBOT_TYPES:
+        if not isinstance(kind, str) or (kind not in ROBOT_TYPES and kind != PersonalisedRobot.type_name):
             raise ValueError(f"Robot {robot_id} has an unknown type: {kind!r}.")
         position = _position(record.get("position"), f"Robot {robot_id} position", warehouse)
         battery = _integer(record.get("battery"), f"Robot {robot_id} battery", 0, Robot.max_battery)
-        spec = RobotSpec(robot_id, kind, position, battery)
+        spec = RobotSpec(robot_id, kind, position, battery, profile)
         robot = spec.build()
         cell = warehouse.cell_at(position)
         if not robot.can_enter(cell):
@@ -158,6 +165,32 @@ def _settings(data: object) -> Settings:
     )
 
 
+def _variant(data: object) -> VariantProfile:
+    supplied = _object(data, "variant")
+    allowed = {field.name for field in fields(VariantProfile)}
+    unknown = sorted(supplied.keys() - allowed)
+    if unknown:
+        raise ValueError(f"Unknown variant setting: {unknown[0]!r}.")
+
+    defaults = VariantProfile()
+    load_size = supplied.get("load_size", defaults.load_size)
+    if not isinstance(load_size, str) or load_size not in {"small", "large", "both"}:
+        raise ValueError("variant.load_size must be 'small', 'large' or 'both'.")
+    allow_narrow = supplied.get("allow_narrow", defaults.allow_narrow)
+    if type(allow_narrow) is not bool:
+        raise ValueError("variant.allow_narrow must be a Boolean.")
+    try:
+        tie_break = TieBreak(supplied.get("tie_break", defaults.tie_break))
+    except ValueError:
+        options = ", ".join(rule.value for rule in TieBreak)
+        raise ValueError(f"variant.tie_break must be one of: {options}.") from None
+    return VariantProfile(
+        load_size, allow_narrow,
+        _integer(supplied.get("move_cost", defaults.move_cost), "variant.move_cost", 1, 100),
+        tie_break,
+    )
+
+
 def _faults(data: list, robots: tuple[RobotSpec, ...], settings: Settings) -> tuple[Fault, ...]:
     known_ids = {spec.robot_id for spec in robots}
     used = set()
@@ -177,8 +210,9 @@ def _faults(data: list, robots: tuple[RobotSpec, ...], settings: Settings) -> tu
 def read_scenario(path: Path) -> Scenario:
     data = _object(json.loads(path.read_text(encoding="utf-8-sig")), "Scenario")
     warehouse = Warehouse(_array(data.get("grid"), "grid"))
-    robots = _robots(_array(data.get("robots"), "robots"), warehouse)
+    profile = _variant(data.get("variant", {}))
+    robots = _robots(_array(data.get("robots"), "robots"), warehouse, profile)
     orders = _orders(_array(data.get("orders"), "orders"), warehouse)
     settings = _settings(data.get("settings", {}))
     faults = _faults(_array(data.get("faults", []), "faults"), robots, settings)
-    return Scenario(warehouse, robots, orders, settings, faults)
+    return Scenario(warehouse, robots, orders, settings, faults, profile)

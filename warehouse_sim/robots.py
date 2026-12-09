@@ -1,6 +1,7 @@
 """Fleet types and the state shared by all robots."""
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from enum import StrEnum
 
 from .orders import LoadSize
@@ -176,3 +177,55 @@ class ScannerDrone(Robot):
 
     def can_carry(self, size: LoadSize) -> bool:
         return False
+
+
+class TieBreak(StrEnum):
+    HIGHEST_BATTERY = "highest_battery"
+    LOWEST_BATTERY = "lowest_battery"
+    LOWEST_ID = "lowest_id"
+    HIGHEST_ID = "highest_id"
+    VARIANT_FIRST = "variant_first"
+
+    def choose(self, candidates: list[Robot]) -> Robot:
+        if self is TieBreak.HIGHEST_BATTERY:
+            return min(candidates, key=lambda robot: (-robot.battery, robot.robot_id))
+        if self is TieBreak.LOWEST_BATTERY:
+            return min(candidates, key=lambda robot: (robot.battery, robot.robot_id))
+        if self is TieBreak.HIGHEST_ID:
+            return max(candidates, key=lambda robot: robot.robot_id)
+        if self is TieBreak.VARIANT_FIRST:
+            return min(
+                candidates,
+                key=lambda robot: (robot.type_name != PersonalisedRobot.type_name, robot.robot_id),
+            )
+        return min(candidates, key=lambda robot: robot.robot_id)
+
+
+@dataclass(frozen=True, slots=True)
+class VariantProfile:
+    load_size: str = "small"
+    allow_narrow: bool = True
+    move_cost: int = 2
+    tie_break: TieBreak = TieBreak.HIGHEST_BATTERY
+
+
+class PersonalisedRobot(GroundRobot):
+    type_name = "variant"
+
+    def __init__(
+        self, robot_id: str, position: GridLocation, battery: int, profile: VariantProfile
+    ) -> None:
+        super().__init__(robot_id, position, battery)
+        self._profile = profile
+
+    @property
+    def move_cost(self) -> int:
+        return self._profile.move_cost
+
+    def can_enter(self, cell_type: CellType) -> bool:
+        if cell_type is CellType.NARROW_AISLE and not self._profile.allow_narrow:
+            return False
+        return super().can_enter(cell_type)
+
+    def can_carry(self, size: LoadSize) -> bool:
+        return self._profile.load_size in {size.value, "both"}

@@ -1,18 +1,126 @@
 {
   "grid": [
-    ["floor", "shelf", "floor", "floor", "shelf", "floor"],
-    ["floor", "floor", "narrow_aisle", "blocked", "floor", "floor"],
-    ["floor", "floor", "floor", "floor", "floor", "floor"],
-    ["floor", "floor", "floor", "floor", "floor", "floor"],
-    ["charging_dock", "floor", "floor", "floor", "floor", "charging_dock"]
+    [
+      "floor",
+      "shelf",
+      "floor",
+      "floor",
+      "shelf",
+      "floor"
+    ],
+    [
+      "floor",
+      "floor",
+      "narrow_aisle",
+      "blocked",
+      "floor",
+      "floor"
+    ],
+    [
+      "floor",
+      "floor",
+      "floor",
+      "floor",
+      "floor",
+      "floor"
+    ],
+    [
+      "floor",
+      "floor",
+      "floor",
+      "floor",
+      "floor",
+      "floor"
+    ],
+    [
+      "charging_dock",
+      "floor",
+      "floor",
+      "floor",
+      "floor",
+      "charging_dock"
+    ]
   ],
   "robots": [
-    {"id": "P1", "type": "picker", "position": [2, 0], "battery": 95},
-    {"id": "F1", "type": "forklift", "position": [2, 5], "battery": 95},
-    {"id": "D1", "type": "drone", "position": [2, 0], "battery": 95}
+    {
+      "id": "P1",
+      "type": "picker",
+      "position": [
+        2,
+        0
+      ],
+      "battery": 95
+    },
+    {
+      "id": "F1",
+      "type": "forklift",
+      "position": [
+        2,
+        5
+      ],
+      "battery": 95
+    },
+    {
+      "id": "D1",
+      "type": "drone",
+      "position": [
+        2,
+        0
+      ],
+      "battery": 95
+    },
+    {
+      "id": "V1",
+      "type": "variant",
+      "position": [
+        2,
+        3
+      ],
+      "battery": 90
+    }
   ],
   "orders": [
-    {"id": "S1", "size": "small", "pickup": [0, 1], "dropoff": [3, 2]},
-    {"id": "L1", "size": "large", "pickup": [0, 4], "dropoff": [3, 5]}
-  ]
+    {
+      "id": "S1",
+      "size": "small",
+      "pickup": [
+        0,
+        1
+      ],
+      "dropoff": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "L1",
+      "size": "large",
+      "pickup": [
+        0,
+        4
+      ],
+      "dropoff": [
+        3,
+        5
+      ]
+    },
+    {
+      "id": "S2",
+      "size": "small",
+      "pickup": [
+        0,
+        4
+      ],
+      "dropoff": [
+        4,
+        4
+      ]
+    }
+  ],
+  "variant": {
+    "load_size": "small",
+    "allow_narrow": true,
+    "move_cost": 2,
+    "tie_break": "highest_battery"
+  }
 }

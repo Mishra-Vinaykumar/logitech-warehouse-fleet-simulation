@@ -36,6 +36,18 @@ class MovementCoordinator:
     def __init__(self, warehouse: Warehouse) -> None:
         self._warehouse = warehouse
         self._wait_ticks: dict[str, int] = {}
+        self._detours: dict[str, tuple[frozenset[GridLocation], tuple[GridLocation, ...]]] = {}
+
+    def route_for(
+        self, robot: Robot, goals: frozenset[GridLocation]
+    ) -> tuple[GridLocation, ...] | None:
+        stored = self._detours.get(robot.robot_id)
+        if stored is not None:
+            route_goals, route = stored
+            if route_goals == goals and route[0] == robot.position:
+                return route
+            del self._detours[robot.robot_id]
+        return shortest_route(self._warehouse, robot, goals)
 
     def resolve(
         self,
@@ -70,6 +82,11 @@ class MovementCoordinator:
             else:
                 reserved.add(key)
                 approved[robot.robot_id] = ApprovedMove(robot, target)
+                if robot.robot_id in self._detours:
+                    if len(intent.route) > 2:
+                        self._detours[robot.robot_id] = intent.goals, intent.route[1:]
+                    else:
+                        del self._detours[robot.robot_id]
                 continue
 
             rejected[robot.robot_id] = intent
@@ -94,6 +111,10 @@ class MovementCoordinator:
             target = path[1]
             reserved.add((robot.layer, target))
             approved[robot_id] = ApprovedMove(robot, target)
+            if len(path) > 2:
+                self._detours[robot_id] = intent.goals, path[1:]
+            else:
+                self._detours.pop(robot_id, None)
             events.append(f"Detour found for {robot_id}. Alternative move to {coordinates(target)} approved.")
 
         resolved = 0

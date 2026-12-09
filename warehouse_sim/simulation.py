@@ -194,13 +194,13 @@ class Simulation:
         for robot in self._robots:
             self._arrive(robot)
             goals = self._targets(robot)
-            route = shortest_route(self._warehouse, robot, goals)
+            route = self._coordinator.route_for(robot, goals)
             if route is not None and len(route) > 1 and not self._safe_move(robot, route[1]):
                 if robot.state is not RobotState.TO_CHARGE:
                     self._seek_charge(robot, "reserve needed to reach a dock")
                     self._arrive(robot)
                     goals = self._targets(robot)
-                    route = shortest_route(self._warehouse, robot, goals)
+                    route = self._coordinator.route_for(robot, goals)
 
             if route is not None and len(route) > 1:
                 intents.append(MoveIntent(robot, route, goals))

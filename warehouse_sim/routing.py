@@ -59,3 +59,29 @@ def shortest_route(
             return _reconstruct(current, parents)
         _expand(warehouse, robot, current, frontier, parents, blocked)
     return None
+
+
+def recursive_route(
+    warehouse: Warehouse,
+    robot: Robot,
+    goals: Collection[GridLocation],
+    *,
+    blocked: Collection[GridLocation] = (),
+) -> tuple[GridLocation, ...] | None:
+    """Run the same breadth-first traversal with one call per expanded cell."""
+    if not goals:
+        return None
+
+    frontier = deque([robot.position])
+    parents: dict[GridLocation, GridLocation | None] = {robot.position: None}
+
+    def visit_next() -> tuple[GridLocation, ...] | None:
+        if not frontier:
+            return None
+        current = frontier.popleft()
+        if current in goals:
+            return _reconstruct(current, parents)
+        _expand(warehouse, robot, current, frontier, parents, blocked)
+        return visit_next()
+
+    return visit_next()

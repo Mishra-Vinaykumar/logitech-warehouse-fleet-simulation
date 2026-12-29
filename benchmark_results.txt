@@ -1,0 +1,50 @@
+LogiTech Warehouse Fleet Simulation Engine
+Task 4.2 Route Benchmark Results
+===============================================
+Generated (UTC): 2026-12-24T12:30:08+00:00
+Python: CPython 3.14.5
+Platform: Windows-11-10.0.26300-SP0
+Recursion limit: 1000 (unchanged)
+
+Methodology
+-----------
+Timing: median of 5 runs using time.perf_counter_ns(); setup and gc.collect() excluded.
+Memory: peak Python allocations for one planner call using tracemalloc; setup excluded.
+Each timed planner received the same pre-built warehouse, robot, and goal set.
+
+Correctness: 7/7 comparisons passed
+------------------------------------------------
+PASS  obstacle detour (same expected shortest path)
+PASS  unreachable goal (both return None)
+PASS  empty goal set (same result)
+PASS  start is goal (same result)
+PASS  10x10 open grid (same valid shortest path)
+PASS  20x20 open grid (same valid shortest path)
+PASS  30x30 open grid (same valid shortest path)
+
+Performance and peak traced Python memory
+-----------------------------------------
+Grid   Algorithm   Path cells   Median (ms)   Peak bytes   Peak KiB
+10x10  iterative           19         0.594        12728      12.43
+10x10  recursive           19         0.598        13601      13.28
+20x20  iterative           39         2.466        45928      44.85
+20x20  recursive           39         2.491        46801      45.70
+30x30  iterative           59         5.511        89944      87.84
+30x30  recursive           59         5.716        90817      88.69
+
+Five timing samples per row (ms)
+--------------------------------
+10x10 iterative: [0.702, 0.599, 0.593, 0.594, 0.587]
+10x10 recursive: [0.597, 0.598, 0.597, 0.606, 0.629]
+20x20 iterative: [2.369, 2.466, 2.571, 2.526, 2.386]
+20x20 recursive: [2.476, 2.633, 2.484, 2.537, 2.491]
+30x30 iterative: [5.497, 5.511, 5.667, 5.625, 5.463]
+30x30 recursive: [5.755, 5.650, 5.827, 5.716, 5.635]
+
+Recursion corridor boundary
+-----------------------------
+Largest successful recursive corridor: 992 cells
+First corridor producing RecursionError: 993 cells
+Boundary is adjacent: True
+Iterative corridor tested beyond failure: 1093 cells
+Iterative route returned: 1093 cells (success)

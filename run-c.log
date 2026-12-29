@@ -1,0 +1,42 @@
+[tick 0000] Scenario loaded. Grid 5 x 6, 4 robots, 3 orders, seed 0.
+[tick 0001] Order S1 assigned to P1 at distance 2.
+[tick 0001] Order L1 assigned to F1 at distance 2.
+[tick 0001] Order S2 assigned to V1 at distance 2.
+[tick 0001] D1 moved (2, 0) -> (1, 0) on air, battery 93%.
+[tick 0001] F1 moved (2, 5) -> (1, 5) on ground, battery 92%.
+[tick 0001] P1 moved (2, 0) -> (1, 0) on ground, battery 94%.
+[tick 0001] V1 moved (2, 3) -> (2, 4) on ground, battery 88%.
+[tick 0002] D1 moved (1, 0) -> (0, 0) on air, battery 91%.
+[tick 0002] F1 moved (1, 5) -> (0, 5) on ground, battery 89%.
+[tick 0002] F1 picked up order L1.
+[tick 0002] P1 moved (1, 0) -> (0, 0) on ground, battery 93%.
+[tick 0002] P1 picked up order S1.
+[tick 0002] V1 moved (2, 4) -> (1, 4) on ground, battery 86%.
+[tick 0002] V1 picked up order S2.
+[tick 0003] D1 moved (0, 0) -> (0, 1) on air, battery 89%.
+[tick 0003] F1 moved (0, 5) -> (1, 5) on ground, battery 86%.
+[tick 0003] P1 moved (0, 0) -> (1, 0) on ground, battery 92%.
+[tick 0003] V1 moved (1, 4) -> (2, 4) on ground, battery 84%.
+[tick 0004] D1 moved (0, 1) -> (0, 2) on air, battery 87%.
+[tick 0004] F1 moved (1, 5) -> (2, 5) on ground, battery 83%.
+[tick 0004] P1 moved (1, 0) -> (1, 1) on ground, battery 91%.
+[tick 0004] V1 moved (2, 4) -> (3, 4) on ground, battery 82%.
+[tick 0005] D1 moved (0, 2) -> (0, 3) on air, battery 85%.
+[tick 0005] F1 moved (2, 5) -> (3, 5) on ground, battery 80%.
+[tick 0005] F1 delivered order L1.
+[tick 0005] P1 moved (1, 1) -> (1, 2) on ground, battery 90%.
+[tick 0005] V1 moved (3, 4) -> (4, 4) on ground, battery 80%.
+[tick 0005] V1 delivered order S2.
+[tick 0006] D1 moved (0, 3) -> (0, 4) on air, battery 83%.
+[tick 0006] D1 scanned shelf (0, 4) on the air layer.
+[tick 0006] P1 moved (1, 2) -> (2, 2) on ground, battery 89%.
+[tick 0007] P1 moved (2, 2) -> (3, 2) on ground, battery 88%.
+[tick 0007] P1 delivered order S1.
+[tick 0007] Orders delivered: 3
+[tick 0007] Orders outstanding: 0
+[tick 0007] Faults: 0
+[tick 0007] Deadlocks resolved: 0
+[tick 0007] Average delivery time (drone): N/A
+[tick 0007] Average delivery time (forklift): 5.00 ticks
+[tick 0007] Average delivery time (picker): 7.00 ticks
+[tick 0007] Average delivery time (variant): 5.00 ticks
